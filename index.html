@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=yes">
+    <title>AI提示词笔记本 - 好友共享版</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        body {
+            background: #f5f7fb;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            padding: 20px 12px 40px;
+            color: #1f2937;
+        }
+        .container {
+            max-width: 700px;
+            margin: 0 auto;
+        }
+        /* 头部 */
+        .header {
+            margin-bottom: 24px;
+            text-align: center;
+        }
+        .header h1 {
+            font-size: 28px;
+            font-weight: 700;
+            background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+            margin-bottom: 6px;
+        }
+        .header p {
+            font-size: 14px;
+            color: #6b7280;
+        }
+        /* 分类标签栏 */
+        .categories {
+            display: flex;
+            gap: 10px;
+            overflow-x: auto;
+            padding-bottom: 10px;
+            margin-bottom: 20px;
+            scrollbar-width: thin;
+            white-space: nowrap;
+        }
+        .cat-btn {
+            background: white;
+            border: 1px solid #e5e7eb;
+            padding: 8px 18px;
+            border-radius: 40px;
+            font-size: 14px;
+            font-weight: 500;
+            color: #4b5563;
+            cursor: pointer;
+            transition: all 0.2s;
+            flex-shrink: 0;
+        }
+        .cat-btn.active {
+            background: #3b82f6;
+            border-color: #3b82f6;
+            color: white;
+            box-shadow: 0 4px 8px rgba(59,130,246,0.2);
+        }
+        /* 提示词卡片 */
+        .prompt-card {
+            background: white;
+            border-radius: 20px;
+            padding: 18px;
+            margin-bottom: 16px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.02), 0 1px 2px rgba(0,0,0,0.05);
+            border: 1px solid #edf2f7;
+            transition: transform 0.1s ease;
+        }
+        .prompt-card:active {
+            transform: scale(0.99);
+        }
+        .card-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .badge {
+            background: #eef2ff;
+            color: #3b82f6;
+            font-size: 11px;
+            padding: 4px 10px;
+            border-radius: 30px;
+            font-weight: 500;
+        }
+        .prompt-text {
+            background: #f9fafb;
+            padding: 14px;
+            border-radius: 14px;
+            font-size: 14px;
+            line-height: 1.5;
+            color: #374151;
+            margin: 12px 0;
+            border-left: 4px solid #3b82f6;
+            word-break: break-word;
+            white-space: pre-wrap;
+        }
+        .copy-btn {
+            background: #f3f4f6;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 40px;
+            font-size: 13px;
+            font-weight: 500;
+            color: #1f2937;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: background 0.2s;
+        }
+        .copy-btn:active {
+            background: #e5e7eb;
+        }
+        .toast-msg {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #1f2937;
+            color: white;
+            padding: 8px 20px;
+            border-radius: 40px;
+            font-size: 14px;
+            z-index: 999;
+            opacity: 0;
+            transition: opacity 0.2s;
+            pointer-events: none;
+            white-space: nowrap;
+        }
+        .footer-note {
+            text-align: center;
+            font-size: 12px;
+            color: #9ca3af;
+            margin-top: 30px;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1>✨ AI提示词本</h1>
+        <p>点击卡片 → 长按文字选择复制 / 点下方复制按钮</p >
+    </div>
+
+    <div class="categories" id="categories">
+        <!-- 动态生成分类按钮 -->
+    </div>
+
+    <div id="promptsList">
+        <!-- 动态生成卡片列表 -->
+    </div>
+    <div class="footer-note">
+        💡 所有数据存在手机本地 · 纯工具无后台
+    </div>
+</div>
+<div id="toast" class="toast-msg">✅ 已复制到剪贴板</div>
+
+<script>
+    // ==================== 提示词数据源（你可以随意增删改） ====================
+    const promptsData = [
+        { id: 1, title: "💡 代码审查专家", category: "编程", content: "你是一位资深软件工程师，请帮我审查以下代码。重点检查：1) 潜在的bug和性能问题 2) 代码可读性与维护性 3) 安全漏洞。请给出修改建议和优化后的代码版本。" },
+        { id: 2, title: "✍️ 文章润色助手", category: "写作", content: "请帮我润色以下文本，要求：保持原意但让表达更流畅、更有文采。调整句式结构，纠正用词不当，最后附上修改说明。" },
+        { id: 3, title: "📊 数据分析师", category: "工作", content: "你是一名数据分析专家。根据我提供的数据或问题，请给出清晰的统计思路、可视化建议和业务洞察。用通俗的语言解释结论。" },
+        { id: 4, title: "🧠 头脑风暴教练", category: "创意", content: "围绕我的主题，请给出10个创意角度或点子，要求包含逆向思维和跨界联想。输出格式：每个点子加一句简短说明。" },
+        { id: 5, title: "📝 周报生成器", category: "工作", content: "根据我本周完成的几项工作要点（请把具体事项发给我），帮我撰写一份专业、简洁的周报，包含：本周关键成果、遇到的问题、下周计划。语气正式但避免空话。" },
+        { id: 6, title: "🎨 UI/UX建议师", category: "设计", content: "请以资深体验设计师的身份，分析我的界面描述。关注交互痛点、信息层级、可访问性。给出3条可落地的优化建议和理由。" }
+    ];
+
+    // 获取所有分类（去重、排序）
+    function getCategories() {
+        const cats = promptsData.map(p => p.category);
+        const unique = [...new Set(cats)];
+        return unique.sort();
+    }
+
+    // 根据分类筛选提示词
+    function getPromptsByCategory(category) {
+        if (category === '全部') return promptsData;
+        return promptsData.filter(p => p.category === category);
+    }
+
+    // 渲染页面
+    let currentCategory = '全部';
+
+    function render() {
+        // 1. 渲染分类按钮
+        const categories = ['全部', ...getCategories()];
+        const categoriesHtml = categories.map(cat => 
+            `<button class="cat-btn ${currentCategory === cat ? 'active' : ''}" data-cat="${cat}">${cat}</button>`
+        ).join('');
+        document.getElementById('categories').innerHTML = categoriesHtml;
+
+        // 2. 绑定分类点击事件
+        document.querySelectorAll('.cat-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                currentCategory = btn.getAttribute('data-cat');
+                render();  // 重新渲染列表
+                // 平滑滚动到顶部
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            });
+        });
+
+        // 3. 渲染提示词卡片
+        const prompts = getPromptsByCategory(currentCategory);
+        let promptsHtml = '';
+        prompts.forEach(p => {
+            promptsHtml += `
+                <div class="prompt-card" data-id="${p.id}">
+                    <div class="card-title">
+                        <span>${p.title}</span>
+                        <span class="badge">${p.category}</span>
+                    </div>
+                    <div class="prompt-text" data-content="${escapeHtml(p.content)}">${escapeHtml(p.content)}</div>
+                    <button class="copy-btn" data-content="${escapeHtml(p.content)}">📋 复制提示词</button>
+                </div>
+            `;
+        });
+
+        if (prompts.length === 0) {
+            promptsHtml = `<div style="text-align:center; padding:40px; color:#9ca3af;">✨ 暂无提示词，可编辑代码自由添加</div>`;
+        }
+        document.getElementById('promptsList').innerHTML = promptsHtml;
+
+        // 4. 绑定复制事件
+        document.querySelectorAll('.copy-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const content = btn.getAttribute('data-content');
+                copyToClipboard(content);
+            });
+        });
+    }
+
+    // 辅助函数：转义HTML防止XSS
+    function escapeHtml(str) {
+        return str.replace(/[&<>]/g, function(m) {
+            if (m === '&') return '&amp;';
+            if (m === '<') return '&lt;';
+            if (m === '>') return '&gt;';
+            return m;
+        }).replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, function(c) {
+            return c;
+        });
+    }
+
+    // 复制功能 + 提示
+    function copyToClipboard(text) {
+        // 优先使用现代API
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(() => {
+                showToast('✅ 复制成功！');
+            }).catch(() => {
+                fallbackCopy(text);
+            });
+        } else {
+            fallbackCopy(text);
+        }
+    }
+
+    function fallbackCopy(text) {
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        document.body.appendChild(textarea);
+        textarea.select();
+        document.execCommand('copy');
+        document.body.removeChild(textarea);
+        showToast('📋 已复制（兼容模式）');
+    }
+
+    function showToast(msg) {
+        const toast = document.getElementById('toast');
+        toast.textContent = msg || '✅ 已复制到剪贴板';
+        toast.style.opacity = '1';
+        setTimeout(() => {
+            toast.style.opacity = '0';
+        }, 1800);
+    }
+
+    // 启动渲染
+    render();
+</script>
+</body>
+</html>
